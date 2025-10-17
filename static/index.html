@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Smart Task Planner - MVP</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font-family: Inter, Arial, Helvetica, sans-serif;
+        margin: 28px;
+        background: #fafafa;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid #e6e6e6;
+        padding: 18px;
+        border-radius: 8px;
+        max-width: 900px;
+      }
+      input,
+      button {
+        padding: 8px;
+        margin: 6px 6px 6px 0;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+      }
+      pre {
+        background: #f6f7f8;
+        padding: 12px;
+        border-radius: 6px;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Smart Task Planner — MVP</h1>
+    <div class="card">
+      <p>Enter a goal and click <strong>Generate Plan</strong>.</p>
+      <div>
+        <input
+          id="goal"
+          placeholder="e.g. Launch a product in 2 weeks"
+          style="width: 60%"
+        />
+        <input
+          id="deadline"
+          placeholder="deadline days (optional)"
+          style="width: 140px"
+        />
+        <button id="btn">Generate Plan</button>
+      </div>
+      <div id="out" style="margin-top: 12px"></div>
+    </div>
+
+    <script>
+      async function generatePlan(goal, deadline) {
+        const body = { goal };
+        if (Number.isInteger(deadline) && deadline > 0)
+          body.deadline_days = deadline;
+        const resp = await fetch("/plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (!resp.ok) {
+          const text = await resp.text();
+          throw new Error("Server error: " + text);
+        }
+        return resp.json();
+      }
+
+      document.getElementById("btn").onclick = async () => {
+        const goal = document.getElementById("goal").value.trim();
+        const deadline =
+          parseInt(document.getElementById("deadline").value) || null;
+        const out = document.getElementById("out");
+        out.innerHTML = "<em>Generating plan...</em>";
+        try {
+          const data = await generatePlan(goal, deadline);
+          let html = "<h3>Plan</h3>";
+          html += "<pre>" + JSON.stringify(data, null, 2) + "</pre>";
+          out.innerHTML = html;
+        } catch (err) {
+          out.innerHTML = '<pre style="color:red">' + err.message + "</pre>";
+        }
+      };
+    </script>
+  </body>
+</html>
